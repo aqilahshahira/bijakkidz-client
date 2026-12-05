@@ -22,11 +22,11 @@ Without the Supabase values the app shows a banner telling you to add them.
 | Role | Can do |
 | ---- | ------ |
 | Guest (not logged in) | play the official BijakKidz quizzes with 5 hearts; nothing is saved |
-| Student (everyone who signs up) | also open teachers' quizzes, join by code, and keep hearts, XP and coins |
+| Student (chosen in the welcome form) | also open teachers' quizzes, join by code, and keep hearts, XP and coins |
 | Teacher | also create, edit and delete their own quizzes |
 | Admin | also manage every quiz and change people's roles on the **People** page |
 
-New sign-ups (email or Google) are always students. An admin promotes teachers on the People page.
+After signing up (email or Google), a welcome form pops up once: name, **Student or Teacher**, and a school level for students. It cannot be skipped, and it can't be redone, so ask an admin to change a role afterwards (People page). Nobody can choose Admin there.
 
 ## Game rules (decided by the server)
 

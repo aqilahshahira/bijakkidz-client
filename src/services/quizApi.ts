@@ -16,8 +16,10 @@ export type OpenResult =
   | { status: 'needs-login' | 'needs-code' | 'not-found' | 'error'; message: string };
 
 export const quizApi = {
-  async listPublic(): Promise<Quiz[]> {
-    return (await request<Quiz[]>('GET', '/api/quizzes/public')).data ?? [];
+  // Returns the error text too, so a page can say "cannot reach the server" instead of "no quizzes".
+  async listPublic(): Promise<{ quizzes: Quiz[]; error: string | null }> {
+    const result = await request<Quiz[]>('GET', '/api/quizzes/public');
+    return result.success ? { quizzes: result.data ?? [], error: null } : { quizzes: [], error: result.message };
   },
 
   // Teachers get their own quizzes, admins get all of them.

@@ -21,7 +21,15 @@ export interface AppUser {
   email: string;
   role: Role;
   createdAt: string;
+  onboarded: boolean; // false until the welcome form has been filled in
+  schoolLevel: Level | null;
   stats: PlayerStats;
+}
+
+export interface OnboardingInput {
+  name: string;
+  userType: 'student' | 'teacher';
+  schoolLevel: Level | null;
 }
 
 export interface Credentials {

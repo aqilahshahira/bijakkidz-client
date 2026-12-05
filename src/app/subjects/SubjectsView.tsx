@@ -9,11 +9,13 @@ import { quizApi } from '@/services/quizApi';
 
 export default function SubjectsView() {
   const params = useSearchParams();
-  const level = parseLevel(params.get('level'));
+  const { user } = useAuth();
+  // Opens on the school level chosen in the welcome form, unless the address says otherwise.
+  const level = parseLevel(params.get('level') ?? user?.schoolLevel);
   const year = parseYear(level, params.get('year'));
   const info = levelInfo(level);
-  const { user } = useAuth();
-  const { data: quizzes, loading } = useLoad(() => quizApi.listPublic(), []);
+  const { data, loading, reload } = useLoad(() => quizApi.listPublic(), []);
+  const quizzes = data?.quizzes ?? [];
 
   return (
     <div>
@@ -47,11 +49,17 @@ export default function SubjectsView() {
       )}
 
       {loading ? (
-        <p className="font-semibold">Loading subjects…</p>
+        <p className="font-semibold">Loading subjects… (the first load can take up to a minute if the server was asleep)</p>
+      ) : data?.error ? (
+        <div className="card" role="alert">
+          <h2 className="mb-1 text-xl font-extrabold">Could not load the quizzes</h2>
+          <p className="mb-3">{data.error}</p>
+          <button className="btn-primary" onClick={reload}>Try again</button>
+        </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
           {info.subjects.map((subject) => {
-            const list = (quizzes ?? []).filter((q) => q.level === level && q.year === year && q.subjectName === subject.name);
+            const list = quizzes.filter((q) => q.level === level && q.year === year && q.subjectName === subject.name);
             return (
               <section key={subject.name} className="card" aria-labelledby={`s-${subject.name}`}>
                 <h2 id={`s-${subject.name}`} className="mb-3 text-xl font-extrabold">

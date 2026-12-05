@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { ApiResult, AppUser, Credentials, PlayerStats, Role, SignUpInput } from '@/types';
+import type { ApiResult, AppUser, Credentials, Level, PlayerStats, Role, SignUpInput } from '@/types';
 import { request } from './http';
 
 // The shape the API sends for a person.
@@ -11,12 +11,14 @@ export interface ApiUser {
   provider: string;
   userType: Role;
   isActive: boolean;
+  onboarded: boolean;
+  schoolLevel: Level | null;
   stats: PlayerStats;
   createdAt: string;
 }
 
 export const toAppUser = (u: ApiUser): AppUser => ({
-  id: u.id, name: u.name, email: u.email, role: u.userType, createdAt: u.createdAt, stats: u.stats,
+  id: u.id, name: u.name, email: u.email, role: u.userType, createdAt: u.createdAt, onboarded: u.onboarded, schoolLevel: u.schoolLevel, stats: u.stats,
 });
 
 export function friendly(message: string): string {
@@ -33,10 +35,17 @@ export function friendly(message: string): string {
 export const authApi = {
   // Asks the API who the signed-in person is (the API checks the token and looks up the role).
   async getCurrentUser(): Promise<AppUser | null> {
+    return (await authApi.getCurrentUserResult()).user;
+  },
+
+  // Same, but says why when there is a Supabase session and the API still would not accept it
+  // (server asleep or not reachable, wrong NEXT_PUBLIC_API_URL, CORS, wrong server keys).
+  async getCurrentUserResult(): Promise<{ user: AppUser | null; error: string | null }> {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) return null;
+    if (!data.session) return { user: null, error: null };
     const result = await request<{ user: ApiUser }>('GET', '/api/auth/me');
-    return result.success && result.data ? toAppUser(result.data.user) : null;
+    if (result.success && result.data) return { user: toAppUser(result.data.user), error: null };
+    return { user: null, error: result.message };
   },
 
   async register({ name, email, password }: SignUpInput): Promise<ApiResult<AppUser>> {
@@ -53,15 +62,15 @@ export const authApi = {
     if (!data.session) {
       return { success: true, message: 'Almost there! Check your email and click the link to confirm your account.' };
     }
-    const user = await authApi.getCurrentUser();
-    return user ? { success: true, message: 'Account created.', data: user } : { success: false, message: 'Could not load your profile.' };
+    const { user, error: apiError } = await authApi.getCurrentUserResult();
+    return user ? { success: true, message: 'Account created.', data: user } : { success: false, message: `Account created, but the BijakKidz server did not respond: ${apiError ?? 'unknown error'}` };
   },
 
   async login({ email, password }: Credentials): Promise<ApiResult<AppUser>> {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) return { success: false, message: friendly(error.message) };
-    const user = await authApi.getCurrentUser();
-    return user ? { success: true, message: 'Logged in.', data: user } : { success: false, message: 'Could not load your profile.' };
+    const { user, error: apiError } = await authApi.getCurrentUserResult();
+    return user ? { success: true, message: 'Logged in.', data: user } : { success: false, message: `Logged in, but the BijakKidz server did not respond: ${apiError ?? 'unknown error'}` };
   },
 
   // Sends the browser to Google. When it comes back, the Supabase session is picked up automatically.
